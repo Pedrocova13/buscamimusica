@@ -10,6 +10,7 @@ const player = $('#player');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const icon = (id, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const copyLine = (text, id = '') => `<div class="copyline"><code ${id ? `id="${id}" ` : ''}translate="no">${esc(text)}</code><button class="btn ghost sm" data-act="copy" data-text="${esc(text)}">${icon('copy', 'ic xs')} Copiar</button></div>`;
 const plural = (n, one, many) => `${n.toLocaleString('es')} ${n === 1 ? one : many}`;
 const listJoin = (arr) => new Intl.ListFormat('es', { type: 'conjunction' }).format(arr);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -94,8 +95,15 @@ function viewConnect() {
       <h2>Conecta tu Spotify</h2>
       <ol class="howto">
         <li>Abre el <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">panel de desarrolladores ${icon('out', 'ic xs')}</a>. Necesitas Premium.</li>
-        <li>Pulsa <b>Create app</b>, pega esto en <b>Redirect URIs</b> y marca <b>Web API</b>:
-          <div class="copyline"><code id="ruri" translate="no">${esc(sp.redirectUri())}</code><button class="btn ghost sm" data-act="copy-uri">${icon('copy', 'ic xs')} Copiar</button></div></li>
+        <li>Pulsa <b>Create app</b> y rellena así:
+          <dl class="fields">
+            <dt>App name</dt><dd>${copyLine('Sintonía')}</dd>
+            <dt>App description</dt><dd>${copyLine('Canciones parecidas')}</dd>
+            <dt>Website</dt><dd>Déjalo vacío.</dd>
+            <dt>Redirect URIs</dt><dd>${copyLine(sp.redirectUri(), 'ruri')}Pégala y pulsa <b>Add</b>.</dd>
+            <dt>Which API/SDKs…?</dt><dd>Marca solo <b>Web API</b>.</dd>
+            <dt>Términos</dt><dd>Marca la casilla de los términos y pulsa <b>Save</b>.</dd>
+          </dl></li>
         <li><form class="clientform" data-form="client">
             <label for="cid">Pega el <b>Client ID</b> que sale en Settings</label>
             <div class="row"><input id="cid" name="cid" required pattern="[A-Za-z0-9]{20,64}" autocomplete="off" spellcheck="false" translate="no" placeholder="p. ej. 8f2c…" value="${esc(id || '')}">
@@ -431,8 +439,8 @@ document.addEventListener('click', (ev) => {
       S.editClientId = true;
       render();
       break;
-    case 'copy-uri':
-      navigator.clipboard.writeText(sp.redirectUri()).then(() => toast('Copiado'), () => toast('No se pudo copiar. Selecciónala a mano.'));
+    case 'copy':
+      navigator.clipboard.writeText(el.dataset.text).then(() => toast('Copiado'), () => toast('No se pudo copiar. Selecciónalo a mano.'));
       break;
     case 'logout':
       sp.logout();

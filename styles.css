@@ -153,6 +153,11 @@ main { outline: none; }
 .howto b { color: var(--ink); font-weight: 650; }
 .copyline { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 6px 6px 16px; border: 1.5px dashed var(--line-2); border-radius: 12px; background: var(--bg); }
 .copyline code { flex: 1; overflow-x: auto; white-space: nowrap; color: var(--amber); font: 600 1rem/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; }
+.fields { margin: 14px 0 0; display: grid; gap: 14px; }
+.fields dt { color: var(--ink); font-weight: 650; font-size: 0.95rem; }
+.fields dd { margin: 4px 0 0; min-width: 0; }
+.fields .copyline code { min-width: 0; }
+.fields .copyline { margin: 6px 0; }
 .clientform label { display: block; color: var(--ink-2); margin-bottom: 12px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .clientform input, .field > input:not([type="range"]) {

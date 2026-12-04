@@ -17,6 +17,26 @@ Las recomendaciones salen de Deezer porque Spotify cerró sus endpoints de recom
 
 Sintonía se puede instalar como app (PWA) y abre sin internet. Guarda en el navegador tu última búsqueda: sin conexión puedes revisarla, quitar canciones y pedir otra tanda. Lo que necesita internet (leer listas, buscar, escuchar avances y crear la playlist) se desactiva y vuelve solo al recuperar la conexión. Al pulsar "Salir" se borra la sesión guardada.
 
+## Cuentas
+
+Opcionales. Con una cuenta (usuario y contraseña) Sintonía guarda tu Client ID y el acceso a Spotify, así entras desde otro dispositivo sin repetir los pasos.
+
+- Servidor: Cloudflare Pages Functions (`functions/api/[[path]].js`) con una base D1 llamada `sintonia` (`migrations/`).
+- Contraseñas con PBKDF2 (100 000 iteraciones, sal propia). El acceso a Spotify se guarda cifrado con AES-GCM; la llave es el secreto `ENC_KEY` del proyecto de Pages.
+- Sesión en una cookie `HttpOnly`, `Secure`, `SameSite=Lax` de 90 días. Tras 10 contraseñas fallidas, el usuario queda bloqueado 15 minutos.
+- No hay recuperación de contraseña (no se pide email).
+- Si Spotify renueva el acceso, la app lo vuelve a guardar en la cuenta; si renovar falla en un dispositivo, prueba con el último guardado.
+
+Configurar desde cero:
+
+```powershell
+npx wrangler d1 create sintonia   # copia el database_id a wrangler.toml
+npx wrangler d1 migrations apply sintonia --remote
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))" | npx wrangler pages secret put ENC_KEY --project-name buscamimusica
+```
+
+En local: crea `.dev.vars` con `ENC_KEY=<32 bytes en base64>`, ejecuta `npx wrangler d1 migrations apply sintonia --local`, `npm run build` y `npx wrangler pages dev`. `npm start` sirve la app sin cuentas.
+
 ## Requisitos de Spotify (desde febrero de 2026)
 
 - Cada persona registra su propia app gratis en <https://developer.spotify.com/dashboard> y pega su **Client ID** en Sintonía. La propia app explica los pasos.
@@ -60,5 +80,8 @@ Cubren el filtro de versiones, la normalización de títulos y el ranking.
 | `src/engine.js` | Une todo: semillas, artistas relacionados, canciones, filtro |
 | `src/spotify.js` | OAuth PKCE, lectura de listas, búsqueda y creación de playlist |
 | `src/session.js` | Guarda y recupera la última sesión para usarla sin conexión |
+| `src/account.js` | Cuenta de Sintonía: entrar, crear cuenta y guardar Spotify |
+| `functions/api/[[path]].js` | API de cuentas (Cloudflare Pages Functions + D1) |
+| `lib/crypto.js` | Contraseñas, tokens de sesión y cifrado |
 | `sw.js` | Service worker: guarda la app y las portadas para abrir sin internet |
 | `src/app.js` | Interfaz |

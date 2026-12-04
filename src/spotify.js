@@ -54,12 +54,32 @@ async function tokenRequest(body) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error_description || data.error || `Spotify respondió ${res.status}`);
   const prev = store.get('token') || {};
+  const refresh = data.refresh_token || prev.refresh;
   store.set('token', {
     access: data.access_token,
-    refresh: data.refresh_token || prev.refresh,
+    refresh,
     expires: Date.now() + (data.expires_in - 60) * 1000,
   });
+  if (refresh !== prev.refresh) hooks.onRefresh?.(getClientId(), refresh);
 }
+
+/**
+ * onRefresh(clientId, refresh): Spotify dio un acceso nuevo (para guardarlo en la cuenta).
+ * recover(): si renovar falla, pide a la cuenta el último acceso guardado; true si lo restauró.
+ */
+export const hooks = { onRefresh: null, recover: null };
+
+/** Usa el Client ID y el acceso guardados en la cuenta. */
+export function restore({ clientId, refresh }) {
+  const tok = store.get('token');
+  if (getClientId() === clientId && tok?.refresh === refresh) return false;
+  if (getClientId() !== clientId) { store.del('me'); store.del('playlists'); }
+  setClientId(clientId);
+  store.set('token', { access: null, refresh, expires: 0 });
+  return true;
+}
+
+export const currentRefresh = () => store.get('token')?.refresh || null;
 
 /** Si volvemos de Spotify con ?code=, canjea el código. Devuelve un mensaje de error o null. */
 export async function handleRedirect() {
@@ -88,10 +108,14 @@ async function api(path, { method = 'GET', body, retried = false } = {}) {
   let tok = store.get('token');
   if (!tok) throw new Error('No estás conectado a Spotify');
   if (Date.now() > tok.expires) {
-    await tokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh }).catch((e) => {
+    try {
+      await tokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh });
+    } catch (e) {
+      // Otro dispositivo pudo renovar antes: probamos con el acceso que guardó en la cuenta.
+      if (!retried && (await hooks.recover?.().catch(() => false))) return api(path, { method, body, retried: true });
       logout();
       throw new Error(`Tu sesión de Spotify caducó. Vuelve a conectar. (${e.message})`);
-    });
+    }
     tok = store.get('token');
   }
   const res = await fetch(path.startsWith('http') ? path : API + path, {

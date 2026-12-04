@@ -1,5 +1,5 @@
 // Modo offline: la app se abre sin conexión y las portadas ya vistas se guardan.
-const SHELL_CACHE = 'sintonia-shell-v2';
+const SHELL_CACHE = 'sintonia-shell-v3';
 const IMG_CACHE = 'sintonia-img-v1';
 const SHELL = [
   './',
@@ -16,6 +16,7 @@ const SHELL = [
   'src/deezer.js',
   'src/spotify.js',
   'src/session.js',
+  'src/account.js',
 ];
 
 self.addEventListener('install', (e) => {
@@ -36,7 +37,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
 
   // Archivos de la app: primero la red (para recibir cambios), si no hay, la copia guardada.
-  if (url.origin === location.origin) {
+  // La API de cuentas nunca se guarda en caché.
+  if (url.origin === location.origin && !url.pathname.startsWith('/api/')) {
     e.respondWith(
       fetch(req)
         .then((res) => {

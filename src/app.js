@@ -3,6 +3,7 @@ import { summarizeSeeds } from './rank.js';
 import { discover, reroll } from './engine.js';
 import * as sp from './spotify.js';
 import * as session from './session.js';
+import * as acct from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = $('#main');
@@ -39,6 +40,15 @@ const S = {
   exportState: null,
   playing: null,
   freshList: false,
+  account: acct.cachedUser(),
+  accountError: null,
+};
+
+// Cada acceso nuevo de Spotify se guarda en la cuenta; si renovar falla, se recupera de ella.
+sp.hooks.onRefresh = (clientId, refresh) => { if (S.account) acct.saveSpotify(clientId, refresh).catch(() => {}); };
+sp.hooks.recover = async () => {
+  const data = await acct.me();
+  return data?.spotify ? sp.restore(data.spotify) : false;
 };
 
 const engineOpts = () => ({ ...S.opts, popularity: S.opts.popularity / 100 });
@@ -71,26 +81,41 @@ function renderChrome() {
       : `<ol>${STEPS.map((s, i) => `<li class="${i < cur ? 'done' : ''}" ${i === cur ? 'aria-current="step"' : ''}><span class="n">${i < cur ? icon('check', 'ic xs') : i + 1}</span><span class="lbl">${s.label}</span></li>`).join('')}</ol>`;
   const off = online() ? '' : `<span class="offline" id="offline-note" role="status">${icon('cloud-off', 'ic xs')} Sin conexión</span>`;
   $('#account').innerHTML = `${off}${
-    S.me
-      ? `<span class="who">${S.me.image ? `<img src="${esc(S.me.image)}" alt="" width="28" height="28">` : ''}${esc(S.me.name)}</span>
-         <button class="btn ghost sm" data-act="logout">Salir</button>`
-      : ''
-  }`;
+    S.me ? `<span class="who">${S.me.image ? `<img src="${esc(S.me.image)}" alt="" width="28" height="28">` : ''}${esc(S.me.name)}</span>` : ''
+  }${S.me || S.account ? `<button class="btn ghost sm" data-act="logout">Salir</button>` : ''}`;
 }
 
 /* ---------- Vistas ---------- */
 
 const alertBox = (msg) => (msg ? `<p class="alert" role="alert">${esc(msg)}</p>` : '');
 
+function accountForm() {
+  return `<form class="acctform" data-form="account">${alertBox(S.accountError)}
+    <div class="acctfields">
+      <label>Usuario<input name="user" required minlength="3" maxlength="30" pattern="[A-Za-z0-9._\\-]+" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="current-password"></label>
+    </div>
+    <div class="row"><button class="btn primary" name="mode" value="login" ${net()}>Entrar</button>
+      <button class="btn ghost" name="mode" value="register" ${net()}>Crear cuenta</button></div>
+  </form>`;
+}
+
+// Arriba de la configuración: entrar recupera el Spotify guardado.
+function accountBox() {
+  if (S.account) return `<p class="acctline">${icon('check', 'ic xs')}<span>Cuenta <b>${esc(S.account)}</b>: tu Spotify se guarda en ella.</span></p>`;
+  return `<div class="acct"><h2>¿Ya tienes cuenta?</h2>
+    <p class="muted">Entra y recupera tu Spotify sin repetir los pasos.</p>${accountForm()}</div>`;
+}
+
 function viewConnect() {
   const id = sp.getClientId();
   const title = `<h1 class="display">Canciones nuevas que suenan a&nbsp;las&nbsp;tuyas.</h1>`;
   if (id && !S.editClientId) {
-    return `<section class="wrap hero">${title}${alertBox(S.error)}
+    return `<section class="wrap hero">${title}${alertBox(S.error)}${accountBox()}
       <div class="actions"><button class="btn primary lg" data-act="login" ${net()}>Conectar con Spotify ${icon('arrow')}</button>
       <button class="btn ghost" data-act="edit-client">Cambiar Client ID</button></div></section>`;
   }
-  return `<section class="wrap hero">${title}${alertBox(S.error)}
+  return `<section class="wrap hero">${title}${alertBox(S.error)}${accountBox()}
     <div class="setup">
       <h2>Conecta tu Spotify</h2>
       <ol class="howto">
@@ -131,6 +156,7 @@ function viewSource() {
   const empty = !S.playlists.length && !online() ? `<p class="empty muted">Conéctate a internet para ver tus listas.</p>` : '';
   return `<section class="wrap narrow">
     <h1 class="h1">Elige tus listas</h1>${alertBox(S.error)}
+    ${S.account ? '' : `<details class="note acct-save" ${S.accountError ? 'open' : ''}><summary>Guarda tu Spotify en una cuenta para entrar desde otro dispositivo</summary>${accountForm()}</details>`}
     <ul class="picklist">
       ${row('__liked', 'Canciones que te gustan', 'Tus me gusta', null, 'heart')}
       ${S.playlists.map((p) => row(p.id, p.name, p.count != null ? plural(p.count, 'canción', 'canciones') : 'Playlist', p.image, 'disc')).join('')}
@@ -312,6 +338,11 @@ async function loadPlaylists() {
   } catch (e) {
     S.playlists = sp.getCachedPlaylists() || [];
     S.error = e.message;
+    // Sin acceso válido a Spotify no se puede seguir: de vuelta a conectar.
+    if (!sp.isConnected()) {
+      Object.assign(S, { me: null, playlists: null, view: 'connect' });
+      return render({ focus: true });
+    }
   }
   if (S.view === 'source') render();
 }
@@ -444,6 +475,8 @@ document.addEventListener('click', (ev) => {
       break;
     case 'logout':
       sp.logout();
+      acct.logout();
+      S.account = null;
       session.clear();
       player.pause();
       Object.assign(S, { me: null, playlists: null, selected: new Set(), seedTracks: [], result: null, tracks: [] });
@@ -532,6 +565,8 @@ document.addEventListener('submit', (ev) => {
     sp.setClientId(form.cid.value);
     S.editClientId = false;
     sp.login().catch((e) => { S.error = e.message; render(); });
+  } else if (form.dataset.form === 'account') {
+    submitAccount(form, ev.submitter?.value === 'register' ? 'register' : 'login');
   } else if (form.dataset.form === 'tune') {
     readTune(form);
     runSearch();
@@ -539,6 +574,28 @@ document.addEventListener('submit', (ev) => {
     runExport($('#pname').value.trim(), $('#pdesc').value.trim());
   }
 });
+
+async function submitAccount(form, mode) {
+  const buttons = form.querySelectorAll('button');
+  buttons.forEach((b) => (b.disabled = true));
+  try {
+    const data = await acct[mode](form.user.value, form.pass.value);
+    S.account = data.user;
+    S.accountError = null;
+    if (data.spotify && !sp.isConnected()) {
+      sp.restore(data.spotify);
+      toast(`Hola, ${data.user}. Spotify recuperado.`);
+      S.playlists = null;
+      loadPlaylists();
+      return go('source');
+    }
+    if (sp.isConnected() && sp.getClientId() && sp.currentRefresh()) await acct.saveSpotify(sp.getClientId(), sp.currentRefresh());
+    toast(mode === 'register' ? 'Cuenta creada' : `Hola, ${data.user}`);
+  } catch (e) {
+    S.accountError = e.message;
+  }
+  render();
+}
 
 // Al perder o recuperar la conexión se repinta para activar o desactivar lo que necesita internet.
 function onNetChange() {
@@ -556,6 +613,12 @@ window.addEventListener('offline', onNetChange);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   const err = online() ? await sp.handleRedirect() : null;
   if (err) S.error = err;
+  if (online()) {
+    // Con sesión abierta y sin Spotify en este navegador, se usa el guardado en la cuenta.
+    const data = await acct.me().catch(() => undefined);
+    if (data !== undefined) S.account = data?.user ?? null;
+    if (data?.spotify && !sp.isConnected()) sp.restore(data.spotify);
+  }
   const saved = session.load();
   if (saved) {
     Object.assign(S, {

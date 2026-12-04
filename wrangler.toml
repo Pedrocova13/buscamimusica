@@ -1,0 +1,10 @@
+# Configuración de Cloudflare Pages (no es un Worker).
+name = "buscamimusica"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sintonia"
+database_id = "a20d3bbd-36f1-493f-b85f-9d3381ff8d24"
+migrations_dir = "migrations"

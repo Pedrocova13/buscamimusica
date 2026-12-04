@@ -160,7 +160,18 @@ main { outline: none; }
 .fields .copyline { margin: 6px 0; }
 .clientform label { display: block; color: var(--ink-2); margin-bottom: 12px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
-.clientform input, .field > input:not([type="range"]) {
+.acct { margin-top: 40px; max-width: 760px; padding: clamp(20px, 3.5vw, 30px); border: 1px solid var(--line); border-radius: 22px; }
+.acct h2 { font-size: 1.25rem; letter-spacing: -0.01em; font-weight: 700; }
+.acct > .muted { margin-top: 4px; }
+.acctform { margin-top: 16px; display: grid; gap: 14px; }
+.acctform .alert { margin-top: 0; }
+.acctfields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.acctfields label { display: grid; gap: 6px; color: var(--ink-2); font-size: 0.95rem; font-weight: 600; }
+.acctline { margin-top: 28px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+.acctline .ic { color: var(--amber); }
+.acctline b { color: var(--ink); }
+.acct-save { margin-top: 12px; }
+.clientform input, .acctform input, .field > input:not([type="range"]) {
   flex: 1; min-width: 220px; width: 100%; min-height: 52px; padding: 0 16px;
   background: var(--bg); color: var(--ink);
   border: 1.5px solid var(--line-2); border-radius: 12px;
@@ -169,7 +180,7 @@ main { outline: none; }
 }
 .clientform input { width: auto; }
 input::placeholder { color: var(--ink-3); }
-.clientform input:focus, .field > input:focus { border-color: var(--amber); outline: none; box-shadow: 0 0 0 4px var(--amber-soft); }
+.clientform input:focus, .acctform input:focus, .field > input:focus { border-color: var(--amber); outline: none; box-shadow: 0 0 0 4px var(--amber-soft); }
 input:user-invalid { border-color: var(--bad); }
 
 .note { margin-top: 18px; color: var(--ink-2); font-size: 0.98rem; }

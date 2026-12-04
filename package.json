@@ -6,10 +6,6 @@
     "start": "node server.js",
     "test": "node --test \"test/*.test.js\"",
     "build": "node scripts/build.mjs",
-    "deploy": "wrangler deploy",
-    "preview": "wrangler dev"
-  },
-  "devDependencies": {
-    "wrangler": "^4.171.0"
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name buscamimusica --branch main"
   }
 }

@@ -40,6 +40,8 @@ npm run deploy
 
 Copia los archivos públicos a `dist/` y los sube al proyecto `buscamimusica` de Cloudflare Pages (pide `npx wrangler login` la primera vez).
 
+Además, cada push a `main` se publica solo con GitHub Actions (`.github/workflows/deploy.yml`): pasa los tests, construye `dist/` y despliega. Necesita el secreto `CLOUDFLARE_API_TOKEN` (permiso *Account › Cloudflare Pages › Edit*) y la variable `CLOUDFLARE_ACCOUNT_ID` en el repositorio.
+
 ## Tests
 
 ```powershell

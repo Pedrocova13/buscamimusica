@@ -1,5 +1,7 @@
 # Sintonía
 
+Publicada en <https://buscamimusica.pages.dev/> (Cloudflare Pages). En tu app de Spotify, añade esa dirección exacta en **Redirect URIs**.
+
 Elige tus listas de Spotify, recibe canciones parecidas (solo grabaciones originales: sin remixes, directos, sped up, karaoke, covers…) y guárdalas en una playlist nueva de tu cuenta.
 
 ## Cómo funciona
@@ -29,6 +31,14 @@ npm start
 ```
 
 Abre <http://127.0.0.1:5173/>. No hay dependencias que instalar (solo Node 18 o superior).
+
+## Publicar
+
+```powershell
+npm run deploy
+```
+
+Copia los archivos públicos a `dist/` y los sube al proyecto `buscamimusica` de Cloudflare Pages (pide `npx wrangler login` la primera vez).
 
 ## Tests
 

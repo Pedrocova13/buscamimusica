@@ -81,6 +81,7 @@ export async function handleRedirect() {
 export function logout() {
   store.del('token');
   store.del('me');
+  store.del('playlists');
 }
 
 async function api(path, { method = 'GET', body, retried = false } = {}) {
@@ -140,7 +141,7 @@ export async function getMe() {
 export async function getPlaylists() {
   const me = await getMe();
   const all = await paged('/me/playlists?limit=50', (p) => p);
-  return all
+  const list = all
     .filter((p) => p && (p.owner?.id === me.id || p.collaborative))
     .map((p) => ({
       id: p.id,
@@ -148,7 +149,13 @@ export async function getPlaylists() {
       image: p.images?.at(-1)?.url || p.images?.[0]?.url || null,
       count: p.items?.total ?? p.tracks?.total ?? null,
     }));
+  store.set('playlists', list);
+  return list;
 }
+
+/** Última lista de playlists vista, para mostrarla sin conexión. */
+export const getCachedPlaylists = () => store.get('playlists');
+export const getCachedMe = () => store.get('me');
 
 const slimTrack = (t) =>
   t && t.type === 'track' && !t.is_local && t.name

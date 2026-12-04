@@ -1,0 +1,14 @@
+{
+  "name": "Sintonía",
+  "short_name": "Sintonía",
+  "description": "Canciones nuevas que suenan a tus listas de Spotify, solo versiones originales.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e0c0a",
+  "theme_color": "#0e0c0a",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

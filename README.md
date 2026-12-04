@@ -11,6 +11,10 @@ Elige tus listas de Spotify, recibe canciones parecidas (solo grabaciones origin
 
 Las recomendaciones salen de Deezer porque Spotify cerró sus endpoints de recomendaciones y artistas relacionados para apps nuevas (noviembre de 2024).
 
+## Modo offline
+
+Sintonía se puede instalar como app (PWA) y abre sin internet. Guarda en el navegador tu última búsqueda: sin conexión puedes revisarla, quitar canciones y pedir otra tanda. Lo que necesita internet (leer listas, buscar, escuchar avances y crear la playlist) se desactiva y vuelve solo al recuperar la conexión. Al pulsar "Salir" se borra la sesión guardada.
+
 ## Requisitos de Spotify (desde febrero de 2026)
 
 - Cada persona registra su propia app gratis en <https://developer.spotify.com/dashboard> y pega su **Client ID** en Sintonía. La propia app explica los pasos.
@@ -43,4 +47,6 @@ Cubren el filtro de versiones, la normalización de títulos y el ranking.
 | `src/deezer.js` | Llamadas JSONP a Deezer con límite de ritmo (40 cada 5 s) |
 | `src/engine.js` | Une todo: semillas, artistas relacionados, canciones, filtro |
 | `src/spotify.js` | OAuth PKCE, lectura de listas, búsqueda y creación de playlist |
+| `src/session.js` | Guarda y recupera la última sesión para usarla sin conexión |
+| `sw.js` | Service worker: guarda la app y las portadas para abrir sin internet |
 | `src/app.js` | Interfaz |
